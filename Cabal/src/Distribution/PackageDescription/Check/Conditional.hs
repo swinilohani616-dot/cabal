@@ -14,6 +14,7 @@
 module Distribution.PackageDescription.Check.Conditional
   ( checkCondTarget
   , checkDuplicateModules
+  , checkSharedSourceDirs
   ) where
 
 import Distribution.Compat.Prelude
@@ -21,9 +22,12 @@ import Prelude ()
 
 import Distribution.Compiler
 import Distribution.ModuleName (ModuleName)
+import Distribution.Package (packageName)
 import Distribution.PackageDescription
 import Distribution.PackageDescription.Check.Monad
 import Distribution.System
+import Distribution.Utils.Path (getSymbolicPath)
+import System.FilePath (dropTrailingPathSeparator, normalise)
 
 import qualified Data.Map as Map
 
@@ -262,3 +266,37 @@ checkDuplicateModules pkg =
               | not (null dupLibsLax) -> [PackageBuildImpossible (DuplicateModule s dupLibsLax)]
               | not (null dupLibsStrict) -> [PackageDistSuspicious (PotentialDupModule s dupLibsStrict)]
               | otherwise -> []
+
+-- | Executables, test suites and benchmarks that depend on the package's
+-- library but also list one of the library's source directories in
+-- @hs-source-dirs@. GHC then finds the library's modules in that directory and
+-- compiles them again as part of the component, instead of using the library
+-- (#5335). Sharing a directory without depending on the library is a
+-- deliberate pattern (e.g. to build the same modules with different flags), so
+-- that isn't warned about.
+checkSharedSourceDirs :: GenericPackageDescription -> [PackageCheck]
+checkSharedSourceDirs pkg = case condLibrary pkg of
+  Nothing -> []
+  Just lib ->
+    [ PackageDistSuspiciousWarn (SharedSourceDirs target shared)
+    | (target, bis) <- components
+    , any (any dependsOnLibrary . targetBuildDepends) bis
+    , let shared = filter (`elem` sourceDirs (map libBuildInfo (toList lib))) (sourceDirs bis)
+    , not (null shared)
+    ]
+  where
+    components =
+      [(CETExecutable n, map buildInfo (toList t)) | (n, t) <- condExecutables pkg]
+        ++ [(CETTest n, map testBuildInfo (toList t)) | (n, t) <- condTestSuites pkg]
+        ++ [(CETBenchmark n, map benchmarkBuildInfo (toList t)) | (n, t) <- condBenchmarks pkg]
+
+    dependsOnLibrary dep =
+      depPkgName dep == packageName pkg
+        && LMainLibName `elem` toList (depLibraries dep)
+
+    -- Source directories across all branches of a component. Without any
+    -- hs-source-dirs, the package directory itself is used.
+    sourceDirs :: [BuildInfo] -> [FilePath]
+    sourceDirs bis = case concatMap hsSourceDirs bis of
+      [] -> ["."]
+      dirs -> nub (map (dropTrailingPathSeparator . normalise . getSymbolicPath) dirs)

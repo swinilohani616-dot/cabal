@@ -344,6 +344,10 @@ checkGenericPackageDescription
         )
         condBenchmarks_
 
+      -- Components that depend on the library but also use its source
+      -- directories.
+      mapM_ tellP (checkSharedSourceDirs gpd)
+
       -- For unused flags it is clearer and more convenient to fold the
       -- data rather than walk it, an exception to the rule.
       checkP

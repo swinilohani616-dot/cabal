@@ -1,2 +1,3 @@
 # cabal check
-No errors or warnings could be found in the package.
+These warnings may cause trouble when distributing the package:
+Warning: [shared-source-dirs] The executable 'test-exe' depends on the library of this package, but also lists the library's source directory '.' in 'hs-source-dirs'. Any of the library's modules it imports are then compiled again from there as part of the executable 'test-exe', instead of being taken from the library. Give it a separate source directory, or remove the dependency on the library if it isn't meant to use it.

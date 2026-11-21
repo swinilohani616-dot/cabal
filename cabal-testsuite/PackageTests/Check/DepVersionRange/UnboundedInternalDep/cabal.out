@@ -1,5 +1,6 @@
 # cabal check
 These warnings may cause trouble when distributing the package:
+Warning: [shared-source-dirs] The executable 'prova' depends on the library of this package, but also lists the library's source directory '.' in 'hs-source-dirs'. Any of the library's modules it imports are then compiled again from there as part of the executable 'prova', instead of being taken from the library. Give it a separate source directory, or remove the dependency on the library if it isn't meant to use it.
 Warning: [missing-upper-bounds] On executable 'prova', these packages miss upper bounds:
   - acme-box
 Please add them. There is more information at https://pvp.haskell.org/

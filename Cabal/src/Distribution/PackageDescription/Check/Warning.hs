@@ -147,6 +147,7 @@ data CheckExplanation
   | DuplicateSections [UnqualComponentName]
   | IllegalLibraryName PackageName
   | NoModulesExposed LibraryName
+  | SharedSourceDirs CEType [FilePath]
   | SignaturesCabal2
   | AutogenNotExposed
   | AutogenIncludesNotIncluded
@@ -315,6 +316,7 @@ data CheckExplanationID
   | CIDuplicateSections
   | CIIllegalLibraryName
   | CINoModulesExposed
+  | CISharedSourceDirs
   | CISignaturesCabal2
   | CIAutogenNotExposed
   | CIAutogenIncludesNotIncluded
@@ -462,6 +464,7 @@ checkExplanationId (UnnamedInternal{}) = CIUnnamedInternal
 checkExplanationId (DuplicateSections{}) = CIDuplicateSections
 checkExplanationId (IllegalLibraryName{}) = CIIllegalLibraryName
 checkExplanationId (NoModulesExposed{}) = CINoModulesExposed
+checkExplanationId (SharedSourceDirs{}) = CISharedSourceDirs
 checkExplanationId (SignaturesCabal2{}) = CISignaturesCabal2
 checkExplanationId (AutogenNotExposed{}) = CIAutogenNotExposed
 checkExplanationId (AutogenIncludesNotIncluded{}) = CIAutogenIncludesNotIncluded
@@ -616,6 +619,7 @@ ppCheckExplanationId CIUnnamedInternal = "unnamed-internal-library"
 ppCheckExplanationId CIDuplicateSections = "duplicate-sections"
 ppCheckExplanationId CIIllegalLibraryName = "illegal-library-name"
 ppCheckExplanationId CINoModulesExposed = "no-modules-exposed"
+ppCheckExplanationId CISharedSourceDirs = "shared-source-dirs"
 ppCheckExplanationId CISignaturesCabal2 = "signatures"
 ppCheckExplanationId CIAutogenNotExposed = "autogen-not-exposed"
 ppCheckExplanationId CIAutogenIncludesNotIncluded = "autogen-not-included"
@@ -820,6 +824,19 @@ ppExplanation (IllegalLibraryName pname) =
     ++ "' to 'library'."
 ppExplanation (NoModulesExposed lName) =
   showLibraryName lName ++ " does not expose any modules"
+ppExplanation (SharedSourceDirs target dirs) =
+  "The "
+    ++ ppCET target
+    ++ " depends on the library of this package, but also lists the "
+    ++ "library's "
+    ++ (if length dirs == 1 then "source directory " else "source directories ")
+    ++ commaSep (map quote dirs)
+    ++ " in 'hs-source-dirs'. Any of the library's modules it imports are "
+    ++ "then compiled again from there as part of the "
+    ++ ppCET target
+    ++ ", instead of being taken from the library. Give it a separate "
+    ++ "source directory, or remove the dependency on the library if it "
+    ++ "isn't meant to use it."
 ppExplanation SignaturesCabal2 =
   "To use the 'signatures' field the package needs to specify "
     ++ "at least 'cabal-version: 2.0'."

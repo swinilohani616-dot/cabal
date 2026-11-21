@@ -1503,6 +1503,7 @@ A list of all warnings with their constructor:
 - ``duplicate-sections``: duplicate name in target.
 - ``illegal-library-name``: internal library with same name as package.
 - ``no-modules-exposed``: no module exposed in library.
+- ``shared-source-dirs``: a component depends on the library but also lists one of the library's ``hs-source-dirs``.
 - ``signatures``: ``signatures`` used with ``cabal-version`` < 2.0.
 - ``autogen-not-exposed``: ``autogen-module`` neither in ``exposed-modules`` nor ``other-modules``.
 - ``autogen-not-included``: ``autogen-include`` neither in ``include`` nor ``install-includes``.
